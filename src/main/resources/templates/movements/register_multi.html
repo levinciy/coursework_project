@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Добавить движения - Учет продуктов</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Roboto', sans-serif; }
+        .form-label { font-weight: 500; }
+        .form-control.is-invalid { border-color: #ef4444; }
+        .invalid-feedback { color: #ef4444; }
+        .remove-btn { cursor: pointer; color: #dc3545; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm mb-4">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-primary" href="/">Учет продуктов</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+    </nav>
+    <div class="container py-4">
+        <h2 class="h3 mb-4">Добавить несколько движений товаров</h2>
+        <form th:action="@{/movements/register}" method="post" th:object="${multiMovementDto}" id="multi-movement-form">
+            <div class="table-responsive mb-2">
+                <table class="table align-middle">
+                    <thead>
+                        <tr>
+                            <th>Продукт</th>
+                            <th>Тип</th>
+                            <th>Количество</th>
+                            <th>Цена за ед.</th>
+                            <th>Срок годности</th>
+                            <th>Дата движения</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="movements-tbody">
+                        <tr th:each="movement, iterStat : *{movementList}">
+                            <td>
+                                <select th:field="*{movementList[__${iterStat.index}__].productId}" class="form-select" required>
+                                    <option value="">Выберите продукт</option>
+                                    <option th:each="product : ${products}"
+                                            th:value="${product.id}"
+                                            th:text="${product.name + ' (' + product.article + ')'}">
+                                    </option>
+                                </select>
+                            </td>
+                            <td>
+                                <select th:field="*{movementList[__${iterStat.index}__].type}" class="form-select" required>
+                                    <option value="">Тип</option>
+                                    <option value="INCOMING">Приход</option>
+                                    <option value="OUTGOING">Расход</option>
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" min="1" th:field="*{movementList[__${iterStat.index}__].quantity}" class="form-control" required />
+                            </td>
+                            <td>
+                                <input type="number" step="0.01" th:field="*{movementList[__${iterStat.index}__].unitPrice}" class="form-control" required />
+                            </td>
+                            <td>
+                                <input type="date" th:field="*{movementList[__${iterStat.index}__].expirationDate}" class="form-control" required />
+                            </td>
+                            <td>
+                                <input type="date" th:field="*{movementList[__${iterStat.index}__].movementDate}" class="form-control" required />
+                            </td>
+                            <td>
+                                <span class="remove-btn" th:onclick="'removeRow(this);'" title="Удалить">
+                                    &#128465;
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <button type="button" class="btn btn-outline-success mb-3" onclick="addRow();">
+                + Добавить еще товар
+            </button>
+            <br>
+            <button type="submit" class="btn btn-primary">Сохранить все движения</button>
+        </form>
+    </div>
+    <script>
+        function addRow() {
+            // Клонирование последней строки и обнуление полей
+            var tbody = document.getElementById('movements-tbody');
+            var rows = tbody.getElementsByTagName('tr');
+            var lastRow = rows[rows.length - 1];
+            var newRow = lastRow.cloneNode(true);
+
+            // Очищаем значения инпутов/селектов
+            Array.from(newRow.querySelectorAll('input, select')).forEach(function (input) {
+                if (input.type == 'select-one' || input.type == 'text' || input.type == "date" || input.type == "number") {
+                    input.value = '';
+                }
+            });
+            tbody.appendChild(newRow);
+            // Переиндексация полей
+            renameFields();
+        }
+        function removeRow(btn) {
+            var row = btn.closest('tr');
+            var tbody = document.getElementById('movements-tbody');
+            if (tbody.rows.length > 1) {
+                row.parentNode.removeChild(row);
+                renameFields();
+            }
+        }
+        // функция для обновления индексов в имени каждого поля
+        function renameFields() {
+    var rows = document.getElementById('movements-tbody').getElementsByTagName('tr');
+    for (var i = 0; i < rows.length; i++) {
+        var inputs = rows[i].querySelectorAll('input, select');
+        k = 0;
+        l = i;
+        inputs.forEach(function (input) {
+            
+            input.name = input.name.replace(String(k),String(l));
+            input.id = input.id.replace(String(k),String(l));
+
+        });
+        
+    }
+}
+document.getElementById('multi-movement-form').addEventListener('submit', function () {
+    renameFields();
+});
+    </script>
+    <footer class="bg-white py-4 mt-5 border-top">
+        <div class="container text-center text-muted">
+            © <span th:text="${@environment.getProperty('current.year')}"></span> Учет продуктов | 
+            Разработано как курсовой проект
+        </div>
+    </footer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
